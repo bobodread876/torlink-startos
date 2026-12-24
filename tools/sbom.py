@@ -1,0 +1,66 @@
+"""Print CycloneDX 1.5 for an extracted, signed Torlink image.
+Usage: python3 -I -B tools/sbom.py ROOT NODE_VERSIONS_JSON ARCH S9PK
+NODE_VERSIONS_JSON must come from process.versions on this target.
+"""
+from pathlib import Path
+import hashlib,json,sys,os
+from urllib.parse import quote
+root,versionfile,arch,artifact=sys.argv[1:]
+assert arch in ('aarch64','x86_64')
+root=Path(root).resolve()
+pins=json.loads(Path('build-inputs.json').read_text())
+modules=json.loads((root/'app/package-lock.json').read_text())['packages']
+tools=json.loads(Path('package-lock.json').read_text())['packages']
+assert set(modules)-{''}==set(pins['modules'])
+def digest(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+def tree(p):
+ h=hashlib.sha256()
+ for file in sorted(p.rglob('*')):
+  if file.is_symlink(): sig='link:'+os.readlink(file)
+  elif file.is_file(): sig=digest(file)
+  else:continue
+  h.update((str(file.relative_to(p))+'\0'+sig+'\n').encode())
+ return h.hexdigest()
+def properties(**kwargs):
+ return [{'name':'torlink:'+k,'value':v} for k,v in sorted(kwargs.items())]
+def component(ref,name,version,sha=None,lic=None,kind='library',**props):
+ r={'type':kind,'bom-ref':ref,'name':name,'version':version}
+ if sha:r['hashes']=[{'alg':'SHA-256','content':sha}]
+ if lic:r['licenses']=[{'license':{'name':lic}}]
+ if props:r['properties']=properties(**props)
+ return r
+top=component('package','torlink-startos','1.13.0:0',digest(artifact),'MIT','application',architecture=arch,tree_sha256=tree(root))
+items=[component('core','torlnk','1.13.0',tree(root/'app/core'),'MIT','application',commit=pins['source']['ref'],archive_sha256=pins['source']['archive']),component('web','torlink-ui','1.13.0',tree(root/'app/web'),'MIT','application')]
+for key,pkg in sorted(modules.items()):
+ if not key:continue
+ path=root/'app'/key
+ meta=json.loads((path/'package.json').read_text())
+ assert meta['version']==pkg['version'] and meta['name']==key.split('node_modules/')[-1]
+ c=component('runtime:'+key,meta['name'],meta['version'],tree(path),meta.get('license'),source_sha256=pins['modules'][key])
+ c['purl']='pkg:npm/'+quote(meta['name'])+'@'+meta['version']
+ items.append(c)
+for key,pkg in sorted(tools.items()):
+ if not key:continue
+ name=key.split('node_modules/')[-1]
+ c=component('build:'+key,name,pkg['version'],lic=pkg.get('license'),integrity=pkg['integrity'],role='sdk-build-input')
+ c['scope']='excluded'
+ items.append(c)
+used=set()
+for row in (root/'lib/apk/db/installed').read_text().strip().split('\n\n'):
+ pkg=dict(line.split(':',1) for line in row.splitlines())
+ n,v=pkg['P'],pkg['V']
+ key='main/'+arch+'/'+n+'-'+v
+ used.add(key)
+ c=component('system:'+n,n,v,pins['system'][key],pkg['L'],origin=pkg['o'])
+ c['purl']='pkg:apk/alpine/'+quote(n)+'@'+v+'?arch='+arch+'&distro=3.24'
+ items.append(c)
+assert used=={k for k in pins['system'] if '/'+arch+'/' in k}
+vers=json.loads(Path(versionfile).read_text())
+assert vers['node']=='24.24.0'
+for n,v in sorted(vers.items()):
+ if v and n not in ('node','modules','napi'):
+  items.append(component('node:'+n,n,v,role='node-runtime-version'))
+assert len(set(x['bom-ref'] for x in items))==len(items)
+print(json.dumps({'bomFormat':'CycloneDX','specVersion':'1.5','version':1,
+ 'metadata':{'component':top},'components':items,
+ 'dependencies':[{'ref':'package','dependsOn':[x['bom-ref'] for x in items if x.get('scope')!='excluded']}]},sort_keys=True,indent=2))

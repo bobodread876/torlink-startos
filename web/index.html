@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Torlink · Transfers</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<main>
+<header><img src="/logo.svg" width="168" height="35" alt="Torlink"><span class="version">1.13.0</span><b id="connection">Private library</b><button id="logout" hidden>Sign out</button></header>
+<div id="message" role="alert" hidden></div>
+<form id="login" hidden class="panel">
+<p class="tag">STARTOS / TORLINK</p><h1>Open your library</h1>
+<label for="secret">Password</label><input id="secret" type="password" autocomplete="current-password" required>
+<button class="action">Sign in →</button>
+<p>Get your password in StartOS under <strong>Set storage and password</strong>.</p>
+</form>
+<section id="library" hidden>
+<section class="storage panel" aria-label="Storage">
+<div class="line"><h2 id="drive">Storage</h2><button id="manage"><kbd>S</kbd> Storage</button></div>
+<div class="metrics">
+<span>Used here<strong id="used">—</strong></span><span>Free on disk<strong id="free">—</strong></span><span>Keep free<strong id="reserve">—</strong></span><span>Total quota<strong id="quota">—</strong></span>
+</div>
+<progress id="meter" value="0" max="100" aria-label="Quota committed"></progress>
+<div class="line"><span id="committed"></span><span id="room"></span></div>
+<p id="problem" role="alert" hidden></p>
+</section>
+<div class="line section"><h1>Transfers</h1><button id="add" class="action"><kbd>A</kbd> + Add torrent</button></div>
+<nav aria-label="Filter transfers"><button aria-pressed="true">All</button><button aria-pressed="false">Active</button><button aria-pressed="false">Paused</button><button aria-pressed="false">Finished</button></nav>
+<div class="line labels"><span>NAME / STATE</span><span>PROGRESS</span><span>RATE / PEERS</span><span></span></div>
+<div id="rows"></div>
+<div class="empty panel" id="empty"><h2>No transfers yet</h2><p>Choose a public .torrent file or paste a magnet link to review its size.</p></div>
+<footer><span><kbd>↑</kbd><kbd>↓</kbd> Select</span><span><kbd>Enter</kbd> Details</span><span><kbd>Space</kbd> Pause / resume</span><span><kbd>Esc</kbd> Close</span></footer>
+<p class="legal">Public BitTorrent · Peers can see your IP address and the torrent hash. Only transfer files you have permission to share.</p>
+</section>
+</main>
+<dialog id="modal" aria-labelledby="title">
+<div class="line"><h2 id="title">Add torrent</h2><button id="close" aria-label="Close">×</button></div>
+<p id="warning" role="alert" hidden></p>
+<form id="source">
+<label for="file">Public .torrent file</label><input id="file" type="file" accept=".torrent,application/x-bittorrent">
+<label for="magnet">Or paste a public magnet or info hash</label>
+<input id="magnet" placeholder="magnet:?xt=urn:btih:…" spellcheck="false" autocomplete="off">
+<p>Public v1 torrents only. Magnet lookup contacts public peers. Trackers and web seeds are ignored.</p>
+<label class="consent" id="lookupLabel" hidden><input type="checkbox" id="lookup"> Share my IP and this hash with public peers to check the size.</label>
+<button class="action">Check size →</button>
+</form>
+<form id="storage">
+<label for="max">Library quota in GiB</label><input id="max" type="number" min="1" max="65536" required>
+<label for="min">Keep free for other services in GiB</label><input id="min" type="number" min="1" max="65536" required>
+<p>Torlink counts the full size of every transfer across drives. It pauses early if space runs low. Files stay on disk.</p>
+<p>To pick another drive, stop Torlink and run <strong>Set storage and password</strong> in StartOS. This also replaces your password.</p>
+<button class="action">Save limits</button>
+</form>
+<form id="review">
+<h3 id="name"></h3><p id="summary"></p>
+<label for="sharing">When the download finishes</label>
+<select id="sharing"><option value="0">Stop · no seeding</option><option value="15">Seed for 15 minutes</option><option value="60">Seed for 1 hour</option></select>
+<p>File uploads stay off during download. Seeding lets other peers request pieces of your file.</p>
+<label class="consent"><input type="checkbox" id="confirm" required> I can share this content on a public network.</label>
+<button class="action" id="start">Start transfer</button>
+</form>
+<div id="details"><h3 id="item"></h3><p id="location"></p><div id="list"></div><p id="note"></p>
+<button id="release">Release quota after moving files</button>
+</div>
+</dialog>
+</body></html>

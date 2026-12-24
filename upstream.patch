@@ -1,0 +1,93 @@
+--- a/src/download/engine.ts
++++ b/src/download/engine.ts
+@@ -6,15 +6,15 @@
+   setBindAddress,
+   utpBindable,
+   type InterfaceTable,
+-} from "../util/bind";
++} from "../util/bind.ts";
+ import {
+   networkFromEnv,
+   startInterfaceGuard,
+   type NetworkOptions,
+   type NetworkStatus,
+-} from "./network";
+-import { cleanText, truncate } from "../util/format";
+-import { VERSION } from "../version";
++} from "./network.ts";
++import { cleanText, truncate } from "../util/format.ts";
++import { VERSION } from "../version.ts";
+ 
+ // How torlink names itself: to HTTP trackers as their user agent, and to
+ // peers in the extended handshake.
+@@ -68,6 +68,7 @@
+ }
+ 
+ export interface EngineOptions extends NetworkOptions {
++  policy: { store?: unknown; isolated: boolean; lookupOnly?: boolean; };
+   onNetwork?: (status: NetworkStatus) => void;
+   // Test seams: where the interface guard reads the interface table, and how
+   // often it looks.
+@@ -240,7 +241,9 @@
+   // would not start), cleared on the next rebuild.
+   private lastError: string | null = null;
+ 
+-  constructor(opts: EngineOptions = {}) {
++  private readonly policy: EngineOptions["policy"];
++  constructor(opts: EngineOptions) {
++    this.policy = opts.policy;
+     const { onNetwork, interfaces, guardIntervalMs, ...net } = opts;
+     this.onNetwork = onNetwork;
+     this.interfaces = interfaces;
+@@ -441,7 +444,9 @@
+         ...(process.env.TORLINK_NO_UTP ? { utp: false } : {}),
+         ...(process.platform === "darwin" ? { natPmp: false } : {}),
+       };
+-      const client = new WebTorrent(opts);
++      // Atoll: no UPnP, trackers, web seeds, uTP or local discovery.
++      const client = new WebTorrent({ ...opts, natUpnp: false, natPmp: false, utp: false,
++        tracker: false, webSeeds: false, utPex: false, dht: !this.policy.isolated, maxConns: 30 });
+       // webtorrent raises this for a listen that failed (the fixed port is
+       // taken) or uTP that would not start. The fatal kind has destroyed the
+       // client under its torrents, so drop it here too: the next add, or a
+@@ -537,7 +542,7 @@
+       const client = this.ensureClient();
+       source = typeof reg.source === "function" ? reg.source() : reg.source;
+       const opts = {
+-        path: reg.dir,
++        path: reg.dir, lookupOnly: !!this.policy.lookupOnly, store: this.policy.store, storeCacheSlots: 0, destroyStoreOnDestroy: false,
+         ...(reg.announce ? { announce: reg.announce } : {}),
+         ...(reg.private ? { private: true } : {}),
+         ...(reg.whole?.length ? { fileModtimes: reg.whole } : {}),
+@@ -581,6 +586,7 @@
+       // can seed. The queue owns its lifetime from here (remove/destroy).
+       handlers.onDone?.();
+       // And a seed to this engine from here on, whatever it was added as.
++      if (this.torrents.get(id) !== torrent) return;
+       reg.whole ??= [];
+       void fileTimes(torrent).then((times) => {
+         if (!times || this.registry.get(id) !== reg) return;
+@@ -612,6 +618,12 @@
+   }
+ 
+   // The TCP port the client accepts incoming peers on (diagnostics / tests).
++  // Pause uploads until an explicit, bounded seed session is active.
++  share(id: string, allow: boolean): void {
++    const t = this.torrents.get(id);
++    if (t) t.allowUpload = allow;
++  }
++
+   listenPort(): number | null {
+     return this.client?.torrentPort ?? null;
+   }
+--- a/src/download/network.ts
++++ b/src/download/network.ts
+@@ -8,7 +8,7 @@
+   resolveInterface,
+   setBindAddress,
+   type InterfaceTable,
+-} from "../util/bind";
++} from "../util/bind.ts";
+ 
+ export interface NetworkOptions {
+   // Interface name (wg0, tun0, NordLynx, utun4) or IPv4 literal every peer,

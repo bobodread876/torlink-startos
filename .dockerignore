@@ -1,0 +1,9 @@
+*
+!.stage
+!.stage/**
+!app
+!app/**
+!web
+!web/**
+!notices
+!notices/**

@@ -1,0 +1,11 @@
+{
+  "name": "torlink-startos-runtime",
+  "version": "1.13.0",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "bencode": "4.0.1",
+    "parse-torrent": "11.0.24",
+    "webtorrent": "3.0.21"
+  }
+}

@@ -1,0 +1,9 @@
+name: Verify release tag
+on:
+  push:
+    tags: ['v*.*']
+permissions:
+  contents: read
+jobs:
+  build:
+    uses: Start9Labs/start-technologies/.github/workflows/build.yml@52f9b017375c29d3b8872cdb786b84bed45250c7
