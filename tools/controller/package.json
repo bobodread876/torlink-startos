@@ -1,0 +1,11 @@
+{
+  "name": "@atoll/torlink-controller",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Offline StartOS controller builder for Torlink using the SDK's TypeScript compiler",
+  "main": "bundle.cjs",
+  "peerDependencies": {
+    "typescript": "6.0.3"
+  }
+}

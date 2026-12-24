@@ -39,11 +39,31 @@ for key,pkg in sorted(modules.items()):
  c=component('runtime:'+key,meta['name'],meta['version'],tree(path),meta.get('license'),source_sha256=pins['modules'][key])
  c['purl']='pkg:npm/'+quote(meta['name'])+'@'+meta['version']
  items.append(c)
+controller=json.loads(Path('ncc-cache/components.json').read_text())
+assert digest('javascript/index.js')==controller['output']
+items.append(component('controller','torlink-controller','1.13.0',controller['output'],'MIT',role='StartOS controller',input_manifest=digest('ncc-cache/components.json')))
+builder=component('builder','@atoll/torlink-controller','1.0.0',tree(Path('tools/controller')),'MIT',role='local offline controller builder')
+builder['scope']='excluded'
+items.append(builder)
+used_modules=set()
+for file in controller['inputs']:
+ path=file['path']
+ assert digest(path)==file['sha256']
+ if not path.startswith('node_modules/'):continue
+ name=path.split('node_modules/')[-1].split('/')
+ end='/'.join(name[:2] if name[0].startswith('@') else name[:1])
+ used_modules.add(path.rsplit('node_modules/',1)[0]+'node_modules/'+end)
+assert used_modules.issubset(tools.keys())
 for key,pkg in sorted(tools.items()):
  if not key:continue
+ if pkg.get('link') or not pkg:
+  assert key in ('node_modules/@vercel/ncc','node_modules/@start9labs/start-sdk/tools/controller')
+  continue
  name=key.split('node_modules/')[-1]
- c=component('build:'+key,name,pkg['version'],lic=pkg.get('license'),integrity=pkg['integrity'],role='sdk-build-input')
- c['scope']='excluded'
+ source=tools['node_modules/@start9labs/start-sdk'] if pkg.get('inBundle') else pkg
+ ver=pkg.get('version') or 'bundled-with-sdk-'+source['version']
+ c=component('build:'+key,name,ver,lic=pkg.get('license'),integrity=source['integrity'],role='controller-input' if key in used_modules else 'sdk-build-input')
+ if key not in used_modules:c['scope']='excluded'
  items.append(c)
 used=set()
 for row in (root/'lib/apk/db/installed').read_text().strip().split('\n\n'):
