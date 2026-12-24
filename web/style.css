@@ -80,3 +80,54 @@ dialog::backdrop{background:#05030bd9}
  .row .title{min-height:40px}
 }
 @media(max-width:370px){#connection{font-size:0}#add{font-size:.84rem}nav{font-size:.82rem}}
+
+/* Terminal and accessible list share the same library and dialogs. */
+.toolbar,.controls,.tools,.switch{display:flex;align-items:center;gap:8px}
+.toolbar,.controls{justify-content:space-between;flex-wrap:wrap}
+.switch{gap:0}
+.switch button{border-radius:0;margin-left:-1px}
+.switch button:first-child{border-radius:7px 0 0 7px;margin-left:0}
+.switch button:last-child{border-radius:0 7px 7px 0}
+.switch button[aria-pressed=true]{background:#302748;color:#e5d9ff;border-color:#aa91e1;z-index:1}
+#terminal{outline-offset:2px;border:1px solid #423854;border-radius:10px;padding:14px;display:grid;background:#0c0b11;margin:16px 0}
+#terminal:focus-visible{outline:2px solid #ac90db}
+#terminal iframe{width:100%;height:clamp(456px,63vh,790px);border:0;pointer-events:none}
+#fault{color:#ffd489}
+#listUi{margin-top:16px}
+#add,#manage{display:none}
+.reader{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(min-width:901px){main:has(#consoleUi:not([hidden])){max-width:1270px}}
+@media(max-width:720px){
+ #terminal{padding:6px 3px;margin:10px 0}
+ #terminal iframe{height:clamp(367px,56svh,620px)}
+ .toolbar,.controls{gap:9px;font-size:13px}
+ .toolbar button,.controls button{padding:6px 10px}
+ .controls .switch,.controls .tools{flex:1 0 100%}
+ .controls button{flex:1}
+ .toolbar .action{white-space:nowrap}
+ .toolbar .tools{gap:4px}
+}
+@media(max-width:410px){
+ .toolbar button{padding:5px 7px;font-size:12px}
+ .toolbar{gap:4px}
+ #connection{font-size:0}
+ #connection:before{font-size:11px}
+}
+.sessionName{display:none}
+.terminalView header img,.terminalView header .version,.terminalView .sessionName{display:none}
+.terminalView main{padding-top:clamp(16px,3vh,30px)}
+.terminalView header{float:right;padding:0;margin-left:18px}
+.terminalView .toolbar{justify-content:flex-start}
+.terminalView .toolbar .tools{margin-left:auto}
+.terminalView #terminal{clear:both}
+.terminalView #message:not([hidden]){clear:both}
+.terminalView #terminal iframe{height:clamp(456px,calc(100svh - 272px),840px)}
+#limits,#plus{display:inline-block}
+@media(max-width:820px){
+ .terminalView header{float:none;margin:0 0 10px}
+ .terminalView .sessionName{display:inline;color:#cdb6fb;letter-spacing:1px;font-size:14px}
+ .sessionName span{font-size:12px;letter-spacing:0;color:#aea5bc}
+ .terminalView #terminal iframe{height:clamp(367px,calc(100svh - 368px),600px)}
+}
+@media(max-width:380px){.toolbar button{padding:6px 5px}}
+@media(max-width:355px){.toolbar .tools{width:100%}.toolbar .tools button,.toolbar .switch,.toolbar .switch button{flex-grow:1}}

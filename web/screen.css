@@ -1,0 +1,4 @@
+html,body{background:#0c0b11;margin:0;overflow:hidden}
+#screen{display:grid;justify-content:center;align-content:center;height:100vh}
+.xterm-viewport{overflow:hidden!important}
+.xterm-cursor{visibility:hidden!important}

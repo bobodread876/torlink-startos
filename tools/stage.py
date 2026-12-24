@@ -1,6 +1,7 @@
 """Rebuild the runtime from fixed checksums. Never execute a package's installation scripts."""
 import hashlib, base64, io, json, os, pathlib, re, shutil, tarfile, urllib.request, zlib
 from pathlib import Path
+if not __debug__: raise SystemExit('Never skip integrity verification')
 os.umask(0o022)
 assert Path('build-inputs.json').is_file()
 pins=json.loads(Path('build-inputs.json').read_text())
@@ -134,3 +135,32 @@ for cpu,arch in [('x86_64','amd64'),('aarch64','arm64')]:
     executable.write_bytes(b)
 import subprocess
 subprocess.run(['node','tools/compile-core.cjs'],check=True)
+# Isolate Ink's graph from the torrent engine. Only the two static xterm
+# resources are sent to the browser. No Node installation scripts run.
+assert __debug__, 'staging requires integrity checks'
+screen=json.loads(Path('terminal/package-lock.json').read_text())['packages']
+checks=json.loads(Path('terminal/checksums.json').read_text())
+assert set(screen)-{''}==set(checks)
+for key,h in checks.items():
+    v=screen[key]
+    n=key.split('node_modules/')[-1]
+    assert valid(key) and key.startswith('node_modules/')
+    url='https://registry.npmjs.org/'+n+'/-/'+n.split('/')[-1]+'-'+v['version']+'.tgz'
+    assert url==v['resolved']
+    raw=get(url,h)
+    assert 'sha512-'+base64.b64encode(hashlib.sha512(raw).digest()).decode()==v['integrity']
+    with tarfile.open(fileobj=io.BytesIO(raw),mode='r:gz') as t:
+        for m in t:
+            if m.isdir():continue
+            name=m.name[8:]
+            assert m.isfile() and m.name.startswith('package/') and valid(name) and m.size<10000000
+            if n=='@xterm/xterm':
+                if name in ('lib/xterm.js','css/xterm.css'):
+                    write(common/'web'/Path(name).name,t.extractfile(m).read())
+                continue
+            if name.split('/')[0].lower() in {'example','examples','test','tests','benchmark','.github','__tests__'}:continue
+            if name.endswith(('.test.js','.spec.js','.map','.d.ts','.md')):continue
+            assert not name.endswith(('.node','.dll','.so'))
+            write(common/'terminal'/key/name,t.extractfile(m).read())
+assert all((common/'web'/f).is_file() for f in ('xterm.js','xterm.css'))
+subprocess.run(['node','tools/compile-terminal.cjs'],check=True)

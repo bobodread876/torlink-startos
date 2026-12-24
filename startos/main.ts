@@ -1,11 +1,13 @@
 import { i18n } from './i18n'
 import { sdk } from './sdk'
-import { supportedGrant, stateMount, uiPort } from './utils'
+import { supportedGrant, stateMount, uiPort, hasPassword } from './utils'
 import { selected } from './fileModels/storage.json'
 
 export const main = sdk.setupMain(async ({ effects }) => {
   const id = await selected.const(effects)
-  if (!id) throw Error('Run Set storage and password before starting Torlink.')
+  if (!id) throw Error('Run Choose download storage before starting Torlink.')
+  if (!(await hasPassword()))
+    throw Error('Run Create or reset password before starting Torlink.')
   const grants = await sdk.getSharedVolumes(effects).const()
   const grant = grants.find((v) => v.id === id && supportedGrant(v))
   if (id !== 'internal' && !grant)

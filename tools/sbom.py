@@ -29,7 +29,7 @@ def component(ref,name,version,sha=None,lic=None,kind='library',**props):
  if lic:r['licenses']=[{'license':{'name':lic}}]
  if props:r['properties']=properties(**props)
  return r
-top=component('package','torlink-startos','1.13.0:0',digest(artifact),'MIT','application',architecture=arch,tree_sha256=tree(root))
+top=component('package','torlink-startos','1.13.0:1',digest(artifact),'MIT','application',architecture=arch,tree_sha256=tree(root))
 items=[component('core','torlnk','1.13.0',tree(root/'app/core'),'MIT','application',commit=pins['source']['ref'],archive_sha256=pins['source']['archive']),component('web','torlink-ui','1.13.0',tree(root/'app/web'),'MIT','application')]
 for key,pkg in sorted(modules.items()):
  if not key:continue
@@ -39,6 +39,37 @@ for key,pkg in sorted(modules.items()):
  c=component('runtime:'+key,meta['name'],meta['version'],tree(path),meta.get('license'),source_sha256=pins['modules'][key])
  c['purl']='pkg:npm/'+quote(meta['name'])+'@'+meta['version']
  items.append(c)
+troot=root/'app/terminal'
+tpins=json.loads(Path('terminal/checksums.json').read_text())
+tdeps=json.loads(Path('terminal/package-lock.json').read_text())['packages']
+assert set(tdeps)-{''}==set(tpins)
+items.append(component('library-ui','torlink-library-ui','1.13.0',tree(troot),'MIT','application',commit=pins['source']['ref'],source_manifest=digest('terminal/upstream.json')))
+for key,sha in sorted(tpins.items()):
+ pkg=tdeps[key]
+ name=key.split('node_modules/')[-1]
+ if name=='@xterm/xterm':
+  web=root/'app/web'
+  ident=digest(web/'xterm.js')
+  items.append(component('terminal-css','xterm.css',pkg['version'],digest(web/'xterm.css'),'MIT',source_sha256=sha))
+ else:
+  path=troot/key
+  meta=json.loads((path/'package.json').read_text())
+  assert meta['version']==pkg['version'] and meta['name']==name
+  ident=tree(path)
+ c=component('terminal:'+key,name,pkg['version'],ident,pkg.get('license'),source_sha256=sha)
+ c['purl']='pkg:npm/'+quote(name)+'@'+pkg['version']
+ items.append(c)
+# Yoga embeds a native WebAssembly module inside a generated JS file.
+ykey='node_modules/yoga-layout'
+yfile=troot/ykey/'dist/binaries/yoga-wasm-base64-esm.js'
+ydata,=re.findall(rb'AGFzbQ[A-Za-z0-9+/=]{1000,}',yfile.read_bytes())
+ybytes=base64.b64decode(ydata,validate=True)
+assert ybytes[:8]==bytes.fromhex('0061736d01000000')
+ysha=hashlib.sha256(ybytes).hexdigest()
+assert ysha=='7ba9c9483c8c38a468e9aef4a95ed72fad8a43594be8e5123eb3bdb6479edf5b'
+assert tdeps[ykey]['version']=='3.2.1'
+items.append(component('wasm:yoga','yoga-layout',tdeps[ykey]['version'],ysha,'MIT',
+ role='Embedded WASM in the Ink layout engine',source_sha256=tpins[ykey],wrapper_sha256=digest(yfile)))
 controller=json.loads(Path('ncc-cache/components.json').read_text())
 assert digest('javascript/index.js')==controller['output']
 items.append(component('controller','torlink-controller','1.13.0',controller['output'],'MIT',role='StartOS controller',input_manifest=digest('ncc-cache/components.json')))

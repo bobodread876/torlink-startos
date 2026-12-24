@@ -174,6 +174,7 @@ export class Library {
     return {label:this.label,...space,quota,reserve,committed:jobs.reduce((s,j)=>s+j.size,0),problem,
       jobs:jobs.map(j=>({id:j.id,name:j.name,size:j.size,status:j.status,seed:j.seed,until:j.until,
         downloaded:j.downloaded,problem:j.problem,local:j.vol===this.volumeId,files:j.files.map(f=>({name:f.name,length:f.length})),
+        completedAt:j.finished,uploaded:j===a?.job?a.stats?.uploaded||0:0,uploadSpeed:j===a?.job?a.stats?.uploadSpeed||0:0,
         speed:j===a?.job?a.stats?.speed||0:0,peers:j===a?.job?a.stats?.peers||0:0}))}
   }
   file(id,index){

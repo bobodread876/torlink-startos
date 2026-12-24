@@ -7,10 +7,12 @@ const element=(tag,text,cl='')=>{const e=document.createElement(tag);e.textConte
 const write=(id,text)=>{$(id).textContent=text||''}
 const alertAt=(id,text)=>{write(id,text);$(id).hidden=!text}
 function signOut(){
- token='';state=preview=null;selected=''
+ applied=++request;token='';state=preview=null;selected='';window.display?.reset()
  modal.close();$('rows').replaceChildren();$('list').replaceChildren()
  $('login').hidden=false;$('library').hidden=$('logout').hidden=true
  $('source').reset();$('review').reset()
+ for(const id of ['name','item','location','summary','drive','note','spoken','free','used','reserve','quota','committed','room','problem','fault','warning','message'])write(id,'')
+ $('storage').reset()
  write('connection','Private library');$('secret').focus()
 }
 async function run(fn){
@@ -22,12 +24,13 @@ async function run(fn){
  finally{buttons.forEach(b=>b.disabled=false);pending=false}
 }
 async function api(path,data={}){
+ const issued=token
  const headers={'X-Torlink':'1','Content-Type':'application/json'}
  if(token)headers.Authorization='Bearer '+token
  let r
  try{r=await fetch('/'+path,{method:'POST',headers,body:JSON.stringify(data),signal:AbortSignal.timeout(55000)})}
  catch{throw Error('Connection interrupted. Refresh the library before retrying.')}
- if(r.status===401)signOut()
+ if(r.status===401&&issued===token)signOut()
  const v=await r.json()
  if(!r.ok)throw Error(v.error||'Action failed. Check StartOS.')
  return v
@@ -109,6 +112,7 @@ function render(){
   b.textContent=j.status==='Complete'?'Files':j.status==='Paused'?'Resume':j.status==='Seeding'?'Stop':'Pause'
   b.disabled=!j.local;b.onclick=()=>toggle(j)
  }
+ window.display?.update()
  old.forEach(e=>e.remove());select(show.some(j=>j.id===selected)?selected:show[0]?.id)
 }
 async function refresh(path='downloads',data={}){
@@ -149,7 +153,7 @@ $('review').onsubmit=e=>{e.preventDefault();run(async()=>{
 })}
 tabs.forEach((t,i)=>t.onclick=()=>{filter=i;render()})
 document.addEventListener('keydown',e=>{
- if(!state||modal.open||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return
+ if(window.display?.active()||!state||modal.open||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return
  if(e.key.toLowerCase()==='a')return $('add').click()
  if(e.key.toLowerCase()==='s')return $('manage').click()
  const list=items(),i=list.findIndex(j=>j.id===selected)

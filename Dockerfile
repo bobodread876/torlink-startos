@@ -7,5 +7,5 @@ COPY --chmod=u=rwX,go=rX web/ /app/web/
 COPY --chmod=u=rwX,go=rX notices/ /app/notices/
 USER 10001:10001
 WORKDIR /app
-ENV NODE_ENV=production HOME=/state
+ENV FORCE_COLOR=3 NODE_ENV=production HOME=/state
 ENTRYPOINT ["/usr/bin/node","/app/server.mjs"]

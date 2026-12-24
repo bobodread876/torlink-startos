@@ -1,0 +1,44 @@
+export const COLOR = {
+  accent: "#a78bfa",
+  text: "#e9e4f5",
+  alt: "#b9a7e6",
+  good: "#86d6a2",
+  warn: "#f0c560",
+  bad: "#ee7d92",
+  bright: "#d8b4fe",
+} as const;
+
+export const ICON = {
+  done: "✓",
+  error: "✗",
+  pending: "·",
+  pointer: "❯",
+  dot: "·",
+  warn: "⚠",
+  bar: "▌",
+  down: "↓",
+  up: "↑",
+  peer: "•",
+  pause: "⏸",
+} as const;
+
+export const RULE = "#6b6577";
+
+export const GUTTER = 2;
+
+function rgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+export function lerpHex(a: string, b: string, t: number): string {
+  const [ar, ag, ab] = rgb(a);
+  const [br, bg, bb] = rgb(b);
+  const c = (x: number, y: number) =>
+    Math.round(x + (y - x) * t)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${c(ar, br)}${c(ag, bg)}${c(ab, bb)}`;
+}
+
+export const ACCENT_RAMP: readonly [string, string] = [COLOR.accent, COLOR.bright];

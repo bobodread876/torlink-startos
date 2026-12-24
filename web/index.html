@@ -7,18 +7,33 @@
 <title>Torlink · Transfers</title>
 <link rel="stylesheet" href="/style.css">
 <script defer src="/app.js"></script>
+<script defer src="/terminal.js"></script>
 </head>
 <body>
 <main>
-<header><img src="/logo.svg" width="168" height="35" alt="Torlink"><span class="version">1.13.0</span><b id="connection">Private library</b><button id="logout" hidden>Sign out</button></header>
+<header><img src="/logo.svg" width="168" height="35" alt="Torlink"><span class="version">1.13.0</span><span class="sessionName">TORLINK <span> / 1.13.0</span></span><b id="connection">Private library</b><button id="logout" hidden>Sign out</button></header>
 <div id="message" role="alert" hidden></div>
 <form id="login" hidden class="panel">
 <p class="tag">STARTOS / TORLINK</p><h1>Open your library</h1>
 <label for="secret">Password</label><input id="secret" type="password" autocomplete="current-password" required>
 <button class="action">Sign in →</button>
-<p>Get your password in StartOS under <strong>Set storage and password</strong>.</p>
+<p>If you need a new password, stop Torlink and run <strong>Create or reset password</strong> in StartOS.</p>
 </form>
 <section id="library" hidden>
+<div class="toolbar">
+<div class="switch" aria-label="Choose display" role="group"><button id="consoleView" aria-pressed="false">Terminal</button><button id="listView" aria-pressed="true">List</button></div>
+<div class="tools"><button id="limits">Storage</button><button id="plus" class="action">+ Add torrent</button></div>
+</div>
+<div id="consoleUi" hidden>
+<p id="fault" role="alert" hidden></p>
+<div id="terminal" tabindex="0" role="region" aria-label="Torlink terminal. Use the arrows to select a transfer, Enter for its files. Choose List for screen reader controls."></div>
+<div class="controls">
+<div class="switch" id="views" role="group" aria-label="Library sections"><button id="downloads">Downloads</button><button id="seeding">Seeding</button><button id="help" aria-label="Keyboard shortcuts">?</button></div>
+<div class="tools"><button id="prev" aria-label="Move up">↑</button><button id="next" aria-label="Move down">↓</button><button id="open">Files</button><button id="toggle">Pause</button></div>
+</div>
+<div id="spoken" class="reader" aria-live="polite"></div>
+</div>
+<div id="listUi">
 <section class="storage panel" aria-label="Storage">
 <div class="line"><h2 id="drive">Storage</h2><button id="manage"><kbd>S</kbd> Storage</button></div>
 <div class="metrics">
@@ -34,6 +49,7 @@
 <div id="rows"></div>
 <div class="empty panel" id="empty"><h2>No transfers yet</h2><p>Choose a public .torrent file or paste a magnet link to review its size.</p></div>
 <footer><span><kbd>↑</kbd><kbd>↓</kbd> Select</span><span><kbd>Enter</kbd> Details</span><span><kbd>Space</kbd> Pause / resume</span><span><kbd>Esc</kbd> Close</span></footer>
+</div>
 <p class="legal">Public BitTorrent · Peers can see your IP address and the torrent hash. Only transfer files you have permission to share.</p>
 </section>
 </main>
@@ -52,7 +68,7 @@
 <label for="max">Library quota in GiB</label><input id="max" type="number" min="1" max="65536" required>
 <label for="min">Keep free for other services in GiB</label><input id="min" type="number" min="1" max="65536" required>
 <p>Torlink counts the full size of every transfer across drives. It pauses early if space runs low. Files stay on disk.</p>
-<p>To pick another drive, stop Torlink and run <strong>Set storage and password</strong> in StartOS. This also replaces your password.</p>
+<p>To switch drives, add a shared folder in StartOS and give Torlink read and write access. Stop Torlink and run <strong>Choose download storage</strong>. Your password stays the same.</p>
 <button class="action">Save limits</button>
 </form>
 <form id="review">

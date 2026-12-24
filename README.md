@@ -21,7 +21,7 @@ An independent browser interface for [Torlink](https://git.bairon.dev/baairon/to
 
 ## Image and Container Runtime
 
-Torlink 1.13.0 for StartOS 0.4.3, ARM64 and x86_64. A scratch image contains Node 24, Alpine 3.24 runtime libraries, the selected MIT Torlink core and a small framework-free web UI. The short root initializer prepares private folders and password verification data. The server runs as UID 10001. The credentials action uses a temporary container without media. Upstream notices are in [notices](notices). See the [source patch](upstream.patch) and [dependency changes](tools/stage.py).
+Torlink 1.13.0 for StartOS 0.4.3, ARM64 and x86_64. A scratch image contains Node 24, Alpine 3.24 runtime libraries, the selected MIT Torlink core, its Ink library components and an isolated xterm.js display. The short root initializer prepares private folders and password verification data. The server runs as UID 10001. The credentials action uses a temporary container without media. Upstream notices are in [notices](notices). See the [source patch](upstream.patch) and [dependency changes](tools/stage.py).
 
 ## Volume and Data Layout
 
@@ -43,15 +43,17 @@ StartOS provides the HTTPS web interface backed by port 9161. The UI requires a 
 
 ## Installation and First-Run Flow
 
-Complete the storage task while stopped, save the new password, start the service and open the HTTPS address. See [instructions](instructions.md).
+On a new install, choose storage and create a password while stopped. Either order works. Save the password, start Torlink and open the HTTPS address. See [instructions](instructions.md).
 
 ## Actions
 
-**Set storage and password** selects a volume by grant ID and rotates the password. Existing transfers stay on the original volume.
+**Choose download storage** selects a volume by grant ID. Existing files stay on their original drive and the password stays the same.
+
+**Create or reset password** generates a new password and shows it once. This action mounts only the private state directory. The download drive may be disconnected. Stop Torlink before either action.
 
 ## Tasks
 
-The initial critical task requires the storage choice. Missing or revoked grants prevent startup. The UI manages quota and free-space reserve.
+Fresh installs have two tasks. Existing installations retain both settings. Missing or revoked grants prevent startup. The UI manages quota and free-space reserve.
 
 ## Health Checks
 
@@ -77,7 +79,7 @@ file_models: [settings/storage.json, state/access, state/library.json]
 startos_managed_env_vars: [TORLINK_VOLUME, TORLINK_LABEL]
 dependencies: []
 interfaces: {ui: 9161}
-actions: [configure-storage]
-tasks: [configure-storage]
+actions: [configure-storage, set-password]
+tasks: [configure-storage, set-password]
 health_checks: [torlink]
 ```

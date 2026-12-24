@@ -1,3 +1,4 @@
+import {frame} from './terminal/entry.js'
 import fs from 'node:fs'
 import {createServer} from 'node:http'
 import {pipeline} from 'node:stream'
@@ -13,7 +14,9 @@ const secret=fs.readFileSync('/state/access')
 if(secret.length!==48)throw Error('Reset the password in StartOS.')
 const lib=new Library(process.env.TORLINK_VOLUME,process.env.TORLINK_LABEL)
 const sessions=new Map(), random=()=>randomBytes(32).toString('hex')
-const staticFiles=new Map([['/logo.svg',['logo.svg','image/svg+xml']],['/',['index.html','text/html']],['/app.js',['app.js','text/javascript']],['/style.css',['style.css','text/css']]])
+const staticFiles=new Map([['/logo.svg',['logo.svg','image/svg+xml']],['/',['index.html','text/html']],['/terminal.js',['terminal.js','text/javascript']],['/app.js',['app.js','text/javascript']],['/style.css',['style.css','text/css']]])
+const screenFiles=['screen.html','screen.css','screen.js','xterm.js','xterm.css']
+for(const file of screenFiles)staticFiles.set('/'+file,[file,file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html'])
 const failures=[]
 let busy=false
 function send(res,code,payload){
@@ -54,7 +57,7 @@ async function login(req,res){
 const server=createServer({requestTimeout:15000,headersTimeout:10000,maxHeaderSize:12288},async(req,res)=>{
   const url=req.url
   res.setHeader('Cache-Control','no-store')
-  res.setHeader('Content-Security-Policy',"default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+  res.setHeader('Content-Security-Policy',"default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
   res.setHeader('X-Content-Type-Options','nosniff')
   res.setHeader('Cross-Origin-Resource-Policy','same-origin')
   res.setHeader('Referrer-Policy','no-referrer')
@@ -63,6 +66,14 @@ const server=createServer({requestTimeout:15000,headersTimeout:10000,maxHeaderSi
     if(req.method==='GET'&&staticFiles.has(url)){
       const [name,type]=staticFiles.get(url)
       res.setHeader('Content-Type',type+'; charset=utf-8')
+      // xterm builds its own style sheet. Confine that permission to a
+      // credentialless, output-only document with no API or network access.
+      if(name==='screen.html'){
+        res.setHeader('X-Frame-Options','SAMEORIGIN')
+        res.setHeader('Content-Security-Policy',"sandbox allow-scripts; default-src 'none'; frame-ancestors 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'")
+      }else if(screenFiles.includes(name)){
+        res.setHeader('Cross-Origin-Resource-Policy','cross-origin')
+      }
       return res.end(fs.readFileSync('/app/web/'+name))
     }
     if(req.method==='GET'&&url==='/health'){
@@ -84,6 +95,20 @@ const server=createServer({requestTimeout:15000,headersTimeout:10000,maxHeaderSi
     if(!session||!isAuthorized(session.token,req.headers.authorization))return send(res,401,{error:'Sign in again.'})
     const data=await body(req)
     switch(url){
+      case '/frame':{
+        const now=Date.now()
+        if(!session.windowEnd||now>=session.windowEnd){session.windowEnd=now+1000;session.frames=0}
+        if(++session.frames>25)return send(res,429,{error:'Slow down for a moment.'})
+        try{
+          // Key repeats must never cause a filesystem walk for each key.
+          if(!session.screen||session.screenTime+2500<now){
+            session.screen=lib.snapshot()
+            session.screenTime=now
+          }
+          return send(res,200,frame(session.screen,data))
+        }
+        catch{return send(res,400,{error:'Cannot display this terminal. Use the list view.'})}
+      }
       case '/downloads':break
       case '/limits':lib.configure(data.quota,data.reserve);break
       case '/preview':{
@@ -104,7 +129,10 @@ const server=createServer({requestTimeout:15000,headersTimeout:10000,maxHeaderSi
         return send(res,200,{})
       default:return send(res,404,{error:'Unknown action.'})
     }
-    return send(res,200,lib.snapshot())
+    const snapshot=lib.snapshot()
+    session.screen=snapshot
+    session.screenTime=Date.now()
+    return send(res,200,snapshot)
   }catch(e){
     if(res.headersSent)return res.destroy()
     send(res,e instanceof Hold?400:503,{error:readable(e)})
