@@ -10,7 +10,7 @@ Download public BitTorrent v1 files you have permission to distribute. A Linux i
 
 ## Getting set up
 
-1. Decide where files belong. For a local shared folder or an attached SSD or HDD, first grant Torlink read and write access to a dedicated volume in StartOS. Network shares are excluded. Internal storage works without a grant.
+1. Decide where files belong. For a local shared folder or an attached SSD or HDD, first grant Torlink read and write access to a dedicated volume in StartOS. Network shares are excluded. If a granted drive is missing, update StartOS. Older builds may not identify the drive type. Internal storage works without a grant.
 2. With Torlink stopped, run **Set storage and password**. Select the destination, save and copy the password into your password manager. Running this action again changes the password. Changing drives leaves existing files where they are.
 3. Start Torlink and open **Web Interface** over HTTPS. Sign in. Press **S** to set a library limit and the space you want to keep free. The defaults are 25 GiB and 10 GiB.
 4. Press **A** or tap **Add torrent**. Choose a public .torrent file or enter a magnet with a 40-character hexadecimal hash. Checking a magnet contacts peers. Check the size and destination, choose whether to seed, then confirm.

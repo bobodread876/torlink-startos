@@ -7,3 +7,7 @@ export const stateMount = () =>
     mountpoint: '/state',
     readonly: false,
   })
+
+// Older StartOS builds may omit the grant kind. Unknown is not a local disk.
+export const supportedGrant = (v: { readonly: boolean; kind?: string }) =>
+  v.readonly === false && (v.kind === 'disk' || v.kind === 'local')

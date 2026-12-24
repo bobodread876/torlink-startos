@@ -1,7 +1,7 @@
 import { utils } from '@start9labs/start-sdk'
 import { sdk } from '../sdk'
 import { selected, selection } from '../fileModels/storage.json'
-import { stateMount } from '../utils'
+import { supportedGrant, stateMount } from '../utils'
 
 const form = sdk.InputSpec.of({
   id: sdk.Value.dynamicSelect(async ({ effects }) => {
@@ -9,16 +9,17 @@ const form = sdk.InputSpec.of({
     const values: Record<string, string> = {
       internal: 'Internal · private package storage',
     }
-    for (const v of await sdk.getSharedVolumes(effects).const()) {
-      if (!v.readonly && v.kind !== 'network')
-        values[v.id] = v.name + ' · ' + v.kind
+    const grants = await sdk.getSharedVolumes(effects).const()
+    for (const v of grants) {
+      if (supportedGrant(v)) values[v.id] = v.name + ' · ' + v.kind
     }
     if (current && !Object.hasOwn(values, current))
       values[current] = 'Unavailable · reconnect before saving'
     return {
       name: 'Download volume',
-      description:
-        'Grant a dedicated local folder or attached drive in Shared Volumes. Existing files stay on their original volume.',
+      description: grants.some((v) => !v.kind)
+        ? 'This StartOS build cannot identify some drives. Update StartOS to use them.'
+        : 'Grant a dedicated local folder or attached drive in Shared Volumes. Existing files stay on their original volume.',
       values,
       default: current ?? 'internal',
     }
@@ -47,7 +48,7 @@ export const configure = sdk.Action.withInput(
     if (
       id !== 'internal' &&
       !(await sdk.getSharedVolumes(effects).once()).some(
-        (v) => v.id === id && !v.readonly && v.kind !== 'network',
+        (v) => v.id === id && supportedGrant(v),
       )
     )
       throw Error('Select a writable local volume.')

@@ -1,15 +1,13 @@
 import { i18n } from './i18n'
 import { sdk } from './sdk'
-import { stateMount, uiPort } from './utils'
+import { supportedGrant, stateMount, uiPort } from './utils'
 import { selected } from './fileModels/storage.json'
 
 export const main = sdk.setupMain(async ({ effects }) => {
   const id = await selected.const(effects)
   if (!id) throw Error('Run Set storage and password before starting Torlink.')
   const grants = await sdk.getSharedVolumes(effects).const()
-  const grant = grants.find(
-    (v) => v.id === id && !v.readonly && v.kind !== 'network',
-  )
+  const grant = grants.find((v) => v.id === id && supportedGrant(v))
   if (id !== 'internal' && !grant)
     throw Error(
       'Restore write access to your original volume. No other disk will be used.',

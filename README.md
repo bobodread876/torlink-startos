@@ -25,7 +25,7 @@ Torlink 1.13.0 for StartOS 0.4.3, ARM64 and x86_64. A scratch image contains Nod
 
 ## Volume and Data Layout
 
-State mounts at /state. The settings volume is SDK-managed. Internal media or one explicitly selected writable local or attached volume mounts at /media. The private torlink directory holds a random .volume marker and one folder per info hash. Files use numbered basenames. External storage must support Unix permissions. Share this volume only with Torlink.
+State mounts at /state. The settings volume is SDK-managed. Internal media or one explicitly selected writable local or attached volume mounts at /media. The private torlink directory holds a random .volume marker and one folder per info hash. Files use numbered basenames. External storage must support Unix permissions. Builds of StartOS that omit the grant kind can use only internal storage. Share this volume only with Torlink.
 
 Quota counts projected payload bytes across all drives. Before admission, the current filesystem must also have room for remaining pieces, the reserve and 64 MiB extra. Piece writes check again. The state drive needs 256 MiB free. These are application limits. Other services can still consume space.
 
