@@ -44,6 +44,8 @@ for key,h in pins['modules'].items():
             assert m.isfile() and m.name.startswith('package/') and valid(name) and m.size<10000000
             if name.split('/')[0].lower() in {'example','examples','test','tests','benchmark','.github','__tests__'} or name.endswith(('.test.js','.spec.js')): continue
             assert not name.endswith(('.node','.wasm','.dll','.so'))
+            # The browser distributions bundle a second dependency graph. Only Node is used.
+            if key=='node_modules/webtorrent' and name.startswith('dist/'):continue
             write(common/key/name,t.extractfile(m).read())
 # These optional facilities are deliberately absent. Never replace a library with a fake version.
 def edit(path,old,new,count=1):
@@ -51,6 +53,9 @@ def edit(path,old,new,count=1):
     s=p.read_text()
     assert s.count(old)==count,(path,old)
     p.write_text(s.replace(old,new))
+# No remote URL loads, including third-party fetch fallbacks and browser polyfills.
+for path in ('parse-torrent/index.js','webtorrent/lib/webconn.js','webtorrent/lib/torrent.js','load-ip-set/index.js'):
+    edit(path,"import fetch from 'cross-fetch-ponyfill'", "const fetch = async () => { throw new Error('HTTP sources disabled') }")
 edit('ut_metadata/index.js','const MAX_METADATA_SIZE = 1E7 // 10 MB','const MAX_METADATA_SIZE = 512 * 1024')
 edit('webtorrent/index.js',"import Peer from '@thaunknown/simple-peer/lite.js'","const Peer = { WEBRTC_SUPPORT: false }")
 edit('webtorrent/index.js',"import NatAPI from '@silentbot1/nat-api'","const NatAPI = null")
