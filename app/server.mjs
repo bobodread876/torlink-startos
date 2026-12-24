@@ -5,7 +5,7 @@ import {randomBytes,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
 import {Library,readable} from './queue.mjs'
 import {Hold,requireThat} from './storage.mjs'
-import {isAuthorized} from './core/src/daemon/auth.ts'
+import {isAuthorized} from './core/src/daemon/auth.js'
 
 process.umask(0o077)
 if(process.getuid()!==10001||!process.env.TORLINK_VOLUME)throw Error('StartOS configuration required')

@@ -1,0 +1,28 @@
+{
+  "drop": {
+    "glob": {
+      "sha": "f96315be454e1579bb685f035b015aca6c33d7275f03707f74d6c82089250c30",
+      "length": 67160,
+      "anchor": "\"use strict\";\nvar __getOwnPropNames = Object.getOw"
+    },
+    "typescript": {
+      "sha": "5b0ab7d67ded7ebf38e62cca22e2f464c6ea9eb0deed7cab32fd9169efcf9286",
+      "length": 3801362,
+      "anchor": "\"use strict\";\nvar __create = Object.create;\nvar __"
+    }
+  },
+  "cpu": {
+    "x86_64": {
+      "original": "06d2f533f053247a48eabe0879b2476d37a77717687e2ce59178e26d9ea3828b",
+      "minimal": "07e2775b0e8d48df84eb6c3dc84a9ba057aa903cadc5359f0cd943bc23436b5f"
+    },
+    "aarch64": {
+      "original": "b626cfa8e94e22d4b9a28fa1464d0abe8700be467aa340d007630d9eea96a233",
+      "minimal": "5245d4423c2b9427f808a8102a21b1e3eedb9b70f47f7601e5979baae5e15ee1"
+    }
+  },
+  "wasm": {
+    "llhttp": "57184a16144b5bc880e29105fa35d75c93dd318563e1b743e110de845e2ab661",
+    "llhttp_simd": "2434215e1f7fa0163f22ce895ddbeb83984fa0aa51e123164e053213e5aca028"
+  }
+}

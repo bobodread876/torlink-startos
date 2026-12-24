@@ -115,3 +115,22 @@ for cpu,arch in [('x86_64','amd64'),('aarch64','arm64')]:
     write(root/'etc/group',b'root:x:0:\ntorlink:x:10001:\n')
     for name in ['state','media','tmp']:(root/name).mkdir(exist_ok=True)
     print('Staged',cpu,len(db),'system packages and',len(entries)-1,'JS packages')
+    # Disable unused optional builtins by replacing only their exact JS resources.
+    # All offsets, ELF layout and V8 string lengths stay fixed. Never match by version.
+    runtime=json.loads(Path('tools/runtime.json').read_text())
+    executable=root/'usr/bin/node'
+    b=executable.read_bytes()
+    check=runtime['cpu'][cpu]
+    if hashlib.sha256(b).hexdigest()!=check['original']: raise ValueError(cpu)
+    for name,drop in runtime['drop'].items():
+        anchor=drop['anchor'].encode('ascii')
+        if b.count(anchor)!=1: raise ValueError('resource ambiguity')
+        i=b.index(anchor)
+        end=i+drop['length']
+        if hashlib.sha256(b[i:end]).hexdigest()!=drop['sha']: raise ValueError('resource mismatch')
+        replacement=('throw new Error("Disabled in Torlink: '+name+'");\n').encode('ascii')
+        b=b[:i]+replacement.ljust(end-i,b' ')+b[end:]
+    if hashlib.sha256(b).hexdigest()!=check['minimal']: raise ValueError('unexpected minimal build')
+    executable.write_bytes(b)
+import subprocess
+subprocess.run(['node','tools/compile-core.cjs'],check=True)

@@ -24,7 +24,7 @@ lib.volume.free=()=>64*GiB
 lib.configure(1,2)
 // Test peer provides only public synthetic metadata. No tracker or Internet.
 import utMetadata from 'ut_metadata'
-import {TorrentEngine} from './core/src/download/engine.ts'
+import {TorrentEngine} from './core/src/download/engine.js'
 let engine
 const add=TorrentEngine.prototype.add
 TorrentEngine.prototype.add=function(...args){engine=this;return add.apply(this,args)}
@@ -101,4 +101,9 @@ assert.throws(()=>restored.file(meta.id,0))
 assert.throws(()=>restored.check())
 console.log('restart, explicit seed, expiry and file containment OK')
 restored.close()
+const pathModule = await import('node:path')
+const nodeModule = await import('node:module')
+assert.throws(() => pathModule.matchesGlob('ok', '*'), /Disabled in Torlink: glob/)
+assert.throws(() => nodeModule.stripTypeScriptTypes('const n:number=0'), /Disabled in Torlink: typescript/)
+console.log('Unused embedded glob and TS loaders unavailable')
 process.exit(0)

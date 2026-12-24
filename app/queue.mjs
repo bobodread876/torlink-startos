@@ -1,5 +1,5 @@
 import fs from 'node:fs'
-import {TorrentEngine} from './core/src/download/engine.ts'
+import {TorrentEngine} from './core/src/download/engine.js'
 import {Volume,Hold,limits,requireThat,persist,describe} from './storage.mjs'
 
 export const readable=e=>e instanceof Hold?e.message:'Storage unavailable. Check access and reconnect the selected volume.'

@@ -3,7 +3,7 @@ Usage: python3 -I -B tools/sbom.py ROOT NODE_VERSIONS_JSON ARCH S9PK
 NODE_VERSIONS_JSON must come from process.versions on this target.
 """
 from pathlib import Path
-import hashlib,json,sys,os
+import re,base64,hashlib,json,sys,os
 from urllib.parse import quote
 root,versionfile,arch,artifact=sys.argv[1:]
 assert arch in ('aarch64','x86_64')
@@ -77,8 +77,20 @@ for row in (root/'lib/apk/db/installed').read_text().strip().split('\n\n'):
 assert used=={k for k in pins['system'] if '/'+arch+'/' in k}
 vers=json.loads(Path(versionfile).read_text())
 assert vers['node']=='24.24.0'
+config=json.loads(Path('tools/runtime.json').read_text())
+node=(root/'usr/bin/node').read_bytes()
+assert hashlib.sha256(node).hexdigest()==config['cpu'][arch]['minimal']
+items.append(component('node:exe','node-minimal',vers['node'],hashlib.sha256(node).hexdigest(),'MIT',role='Modified Alpine runtime without minimatch or Amaro'))
+items.append(component('node:walker','acorn-walk','8.3.5',lic='MIT',role='embedded JS'))
+items[-1]['purl']='pkg:npm/acorn-walk@8.3.5'
+observed={hashlib.sha256(base64.b64decode(m)).hexdigest() for m in re.findall(rb'AGFzbQ[A-Za-z0-9+/=]{1000,}',node)}
+assert observed==set(config['wasm'].values())
+for kind,sha in sorted(config['wasm'].items()):
+ items.append(component('wasm:'+kind,'llhttp','9.3.0',sha,'MIT',role=kind+' WASM in Undici'))
+for n in config['drop']:
+ assert ('Disabled in Torlink: '+n).encode() in node
 for n,v in sorted(vers.items()):
- if v and n not in ('node','modules','napi'):
+ if v and n not in ('node','modules','napi','amaro'):
   items.append(component('node:'+n,n,v,role='node-runtime-version'))
 assert len(set(x['bom-ref'] for x in items))==len(items)
 print(json.dumps({'bomFormat':'CycloneDX','specVersion':'1.5','version':1,
